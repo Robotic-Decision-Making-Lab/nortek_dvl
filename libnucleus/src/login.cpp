@@ -57,12 +57,20 @@ auto read(int socket, std::chrono::milliseconds timeout = std::chrono::milliseco
       return line;  // return what we have so far on timeout
     }
 
+    if ((pfds[0].revents & (POLLERR | POLLHUP | POLLNVAL)) != 0) {
+      throw std::runtime_error("The connection to the DVL was closed while attempting to log in.");
+    }
+
     if ((pfds[0].revents & POLLIN) != 0) {
       std::vector<std::uint8_t> buffer(4096);
       const ssize_t n_read = recv(socket, buffer.data(), buffer.size(), 0);
 
       if (n_read < 0) {
         throw std::runtime_error("An error occurred while attempting to read from the socket during login.");
+      }
+
+      if (n_read == 0) {
+        throw std::runtime_error("The connection to the DVL was closed while attempting to log in.");
       }
 
       std::ranges::copy(buffer | std::views::take(n_read), std::back_inserter(line));

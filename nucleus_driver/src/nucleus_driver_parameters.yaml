@@ -17,8 +17,26 @@ nucleus_driver:
         description: "The timeout for the DVL connection (s)."
         read_only: true
 
+    max_retries:
+        type: int
+        default_value: -1
+        description: "The maximum number of connection attempts made during configuration. Set to -1 to retry indefinitely."
+        read_only: true
+
+    retry_interval:
+        type: double
+        default_value: 1.0
+        description: "The delay between DVL connection attempts (s)."
+        read_only: true
+
     frame_id:
         type: string
         default_value: "dvl_link"
-        description: "The frame ID of the DVL."
+        description: "The parent frame ID."
+        read_only: true
+
+    child_frame_id:
+        type: string
+        default_value: "dvl_link"
+        description: "The DVL frame ID."
         read_only: true

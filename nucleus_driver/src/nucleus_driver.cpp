@@ -20,7 +20,9 @@
 
 #include "nucleus_driver/nucleus_driver.hpp"
 
+#include <chrono>
 #include <cmath>
+#include <thread>
 
 #include "libnucleus/report.hpp"
 #include "rclcpp/rclcpp.hpp"
@@ -46,18 +48,42 @@ auto NucleusDriver::on_configure(const rclcpp_lifecycle::State & /*previous_stat
     return CallbackReturn::ERROR;
   }
 
-  try {
-    client_ =
-      std::make_unique<NucleusClient>(params_.ip_address, params_.password, std::chrono::seconds(params_.timeout));
+  RCLCPP_INFO(
+    get_logger(), "Connecting to the DVL at %s (timeout: %lds, max_retries: %ld, retry_interval: %.1fs)",
+    params_.ip_address.c_str(), params_.timeout, params_.max_retries, params_.retry_interval);
+
+  for (int attempt = 1; rclcpp::ok(); ++attempt) {
+    RCLCPP_INFO(get_logger(), "Attempting to connect to the DVL (attempt %d)...", attempt);
+
+    try {
+      client_ =
+        std::make_unique<NucleusClient>(params_.ip_address, params_.password, std::chrono::seconds(params_.timeout));
+      RCLCPP_INFO(get_logger(), "Connected to the DVL after %d attempt(s)", attempt);
+      break;
+    }
+    catch (const std::exception & e) {
+      const bool out_of_retries = params_.max_retries >= 0 && attempt > params_.max_retries;
+      if (out_of_retries) {
+        RCLCPP_ERROR(
+          get_logger(), "Failed to create NucleusClient after %d attempt(s). %s", attempt, e.what());
+        return CallbackReturn::ERROR;
+      }
+
+      RCLCPP_WARN(
+        get_logger(), "Failed to create NucleusClient (attempt %d). %s. Retrying in %.1fs...", attempt, e.what(),
+        params_.retry_interval);
+      std::this_thread::sleep_for(std::chrono::duration<double>(params_.retry_interval));
+    }
   }
-  catch (const std::exception & e) {
-    RCLCPP_ERROR(get_logger(), "Failed to create NucleusClient. %s", e.what());
+
+  if (client_ == nullptr) {
+    // rclcpp::ok() returned false (e.g., the node is shutting down) before a connection was established
     return CallbackReturn::ERROR;
   }
 
   // Pre-populate the sensor state messages with known, static values
-  dvl_msg_.header.frame_id = params_.frame_id;
-  twist_msg_.header.frame_id = params_.frame_id;
+  dvl_msg_.header.frame_id = params_.child_frame_id;
+  twist_msg_.header.frame_id = params_.child_frame_id;
   dvl_msg_.velocity_mode = marine_acoustic_msgs::msg::Dvl::DVL_MODE_BOTTOM;
   dvl_msg_.dvl_type = marine_acoustic_msgs::msg::Dvl::DVL_TYPE_PISTON;  // 3-beam convex Janus array
 
@@ -87,7 +113,7 @@ auto NucleusDriver::on_configure(const rclcpp_lifecycle::State & /*previous_stat
   twist_pub_ = create_publisher<geometry_msgs::msg::TwistWithCovarianceStamped>("~/twist", rclcpp::SystemDefaultsQoS());
 
   client_->subscribe<BottomTrackReport>([this](const BottomTrackReport & report) -> void {
-    twist_msg_.header.stamp = rclcpp::Time(report.timestamp.count());
+    dvl_msg_.header.stamp = get_clock()->now();
 
     dvl_msg_.velocity.x = report.vx;
     dvl_msg_.velocity.y = report.vy;
@@ -116,7 +142,7 @@ auto NucleusDriver::on_configure(const rclcpp_lifecycle::State & /*previous_stat
 
   // much of the following code could be moved into the above callback, but we separate it to improve readability
   client_->subscribe<BottomTrackReport>([this](const BottomTrackReport & report) -> void {
-    twist_msg_.header.stamp = rclcpp::Time(report.timestamp.count());
+    twist_msg_.header.stamp = get_clock()->now();
 
     twist_msg_.twist.twist.linear.x = report.vx;
     twist_msg_.twist.twist.linear.y = report.vy;

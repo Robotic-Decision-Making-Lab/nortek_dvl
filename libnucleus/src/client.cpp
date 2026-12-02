@@ -126,8 +126,11 @@ auto connect(int socket, const struct sockaddr * addr, socklen_t addrlen, std::c
 
         if (getsockopt(socket, SOL_SOCKET, SO_ERROR, &error, &error_len) < 0) {
           rc = -1;
-        } else {
+        } else if (error != 0) {
+          // the socket became writable because the connection failed (e.g., refused or reset), not because it
+          // succeeded - propagate the failure instead of treating a positive poll result as success
           errno = error;
+          rc = -1;
         }
       }
     } while (rc == -1 && errno == EINTR);
