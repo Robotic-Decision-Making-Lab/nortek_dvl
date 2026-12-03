@@ -3,7 +3,7 @@
 <package format="3">
 
   <name>nucleus_driver</name>
-  <version>0.0.1</version>
+  <version>0.1.0</version>
   <description>ROS 2 driver for the Nortek Nucleus DVL</description>
 
   <maintainer email="evanp922@gmail.com">Evan Palmer</maintainer>
