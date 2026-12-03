@@ -126,8 +126,9 @@ auto connect(int socket, const struct sockaddr * addr, socklen_t addrlen, std::c
 
         if (getsockopt(socket, SOL_SOCKET, SO_ERROR, &error, &error_len) < 0) {
           rc = -1;
-        } else {
+        } else if (error != 0) {
           errno = error;
+          rc = -1;
         }
       }
     } while (rc == -1 && errno == EINTR);

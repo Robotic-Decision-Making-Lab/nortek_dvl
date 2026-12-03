@@ -20,7 +20,12 @@
 
 
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, EmitEvent, RegisterEventHandler
+from launch.actions import (
+    DeclareLaunchArgument,
+    EmitEvent,
+    RegisterEventHandler,
+    TimerAction,
+)
 from launch.events import matches_action
 from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
 from launch_ros.actions import LifecycleNode
@@ -48,11 +53,20 @@ def generate_launch_description():
         parameters=[LaunchConfiguration("parameters_file")],
     )
 
-    configure_event = EmitEvent(
-        event=ChangeState(
-            lifecycle_node_matcher=matches_action(dvl_driver_node),
-            transition_id=Transition.TRANSITION_CONFIGURE,
-        )
+    # Delay the configure request so that DDS discovery between the launch process and
+    # the node can finish first. If the node configures before launch's transition_event
+    # subscriber (and change_state response reader) have been matched, the transition
+    # event is dropped and the activate request below is never sent.
+    configure_event = TimerAction(
+        period=2.0,
+        actions=[
+            EmitEvent(
+                event=ChangeState(
+                    lifecycle_node_matcher=matches_action(dvl_driver_node),
+                    transition_id=Transition.TRANSITION_CONFIGURE,
+                )
+            )
+        ],
     )
 
     activate_event = RegisterEventHandler(

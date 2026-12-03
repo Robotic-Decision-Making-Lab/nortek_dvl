@@ -3,7 +3,7 @@
 <package format="3">
 
   <name>libnucleus</name>
-  <version>0.0.1</version>
+  <version>0.1.0</version>
   <description>C++ library used to interact with the Nortek Nucleus</description>
 
   <maintainer email="evanp922@gmail.com">Evan Palmer</maintainer>

@@ -296,7 +296,7 @@ struct VelocityReport : CommonData
   float vz;
 
   // Bottom track velocity covariance matrix.
-  Eigen::Matrix3f covariance;
+  Eigen::Matrix3f covariance = Eigen::Matrix3f::Zero();
 
   // All bottom track velocity measurements are valid.
   bool velocity_valid;
