@@ -148,6 +148,10 @@ auto NucleusDriver::on_configure(const rclcpp_lifecycle::State & /*previous_stat
 
   // much of the following code could be moved into the above callback, but we separate it to improve readability
   client_->subscribe<BottomTrackReport>([this](const BottomTrackReport & report) -> void {
+    if (!params_.report_invalid && !report.velocity_valid) {
+      return;
+    }
+
     twist_msg_.header.stamp = get_clock()->now();
 
     twist_msg_.twist.twist.linear.x = report.vx;

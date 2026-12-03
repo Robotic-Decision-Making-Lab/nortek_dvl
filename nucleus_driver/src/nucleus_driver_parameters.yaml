@@ -29,6 +29,12 @@ nucleus_driver:
         description: "The delay between DVL connection attempts (s)."
         read_only: true
 
+    report_invalid:
+        type: bool
+        default_value: true
+        description: "Whether or not to publish invalid velocity measurements to the twist topic."
+        read_only: true
+
     frame_id:
         type: string
         default_value: "odom_ned"
