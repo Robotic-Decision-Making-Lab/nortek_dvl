@@ -49,8 +49,12 @@ auto NucleusDriver::on_configure(const rclcpp_lifecycle::State & /*previous_stat
   }
 
   RCLCPP_INFO(
-    get_logger(), "Connecting to the DVL at %s (timeout: %lds, max_retries: %ld, retry_interval: %.1fs)",
-    params_.ip_address.c_str(), params_.timeout, params_.max_retries, params_.retry_interval);
+    get_logger(),
+    "Connecting to the DVL at %s (timeout: %lds, max_retries: %ld, retry_interval: %.1fs)",
+    params_.ip_address.c_str(),
+    params_.timeout,
+    params_.max_retries,
+    params_.retry_interval);
 
   for (int attempt = 1; rclcpp::ok(); ++attempt) {
     RCLCPP_INFO(get_logger(), "Attempting to connect to the DVL (attempt %d)...", attempt);
@@ -64,13 +68,15 @@ auto NucleusDriver::on_configure(const rclcpp_lifecycle::State & /*previous_stat
     catch (const std::exception & e) {
       const bool out_of_retries = params_.max_retries >= 0 && attempt > params_.max_retries;
       if (out_of_retries) {
-        RCLCPP_ERROR(
-          get_logger(), "Failed to create NucleusClient after %d attempt(s). %s", attempt, e.what());
+        RCLCPP_ERROR(get_logger(), "Failed to create NucleusClient after %d attempt(s). %s", attempt, e.what());
         return CallbackReturn::ERROR;
       }
 
       RCLCPP_WARN(
-        get_logger(), "Failed to create NucleusClient (attempt %d). %s. Retrying in %.1fs...", attempt, e.what(),
+        get_logger(),
+        "Failed to create NucleusClient (attempt %d). %s. Retrying in %.1fs...",
+        attempt,
+        e.what(),
         params_.retry_interval);
       std::this_thread::sleep_for(std::chrono::duration<double>(params_.retry_interval));
     }
