@@ -25,7 +25,10 @@ nucleus_driver:
         # - y: Right
         # - z: Down
         # This can be rotated using the mounting_rotation_offset parameter.
-        frame_id: "dvl_link"
+        #
+        # The INS inertial frame is defined using the "North-East-Down" orientation positioned
+        # at the point where the "start measurement" command is issued.
+        frame_id: "odom_ned"
 
         # The frame ID of the DVL itself. The raw DVL and twist data are defined with
         # respect to this frame. `frame_id` is reserved for the INS data.

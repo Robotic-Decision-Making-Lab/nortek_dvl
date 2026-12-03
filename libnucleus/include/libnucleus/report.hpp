@@ -295,9 +295,7 @@ struct VelocityReport : CommonData
   // Bottom track z velocity (m/s).
   float vz;
 
-  // Bottom track velocity covariance matrix. The device only reports per-axis variance (the
-  // diagonal); zero-initialize so the off-diagonal cross-covariance terms - which the
-  // deserializer never writes - are 0 instead of uninitialized memory.
+  // Bottom track velocity covariance matrix.
   Eigen::Matrix3f covariance = Eigen::Matrix3f::Zero();
 
   // All bottom track velocity measurements are valid.

@@ -31,7 +31,7 @@ nucleus_driver:
 
     frame_id:
         type: string
-        default_value: "dvl_link"
+        default_value: "odom_ned"
         description: "The parent frame ID."
         read_only: true
 
